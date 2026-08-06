@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#06111f" />
+  <title>Human or AI? | BHS AI Club</title>
+  <style>
+    :root{
+      --bg:#050b14;
+      --panel:#0b1625;
+      --panel2:#0f2035;
+      --line:#1d5f91;
+      --blue:#2aa8ff;
+      --cyan:#67d8ff;
+      --white:#f4f8fb;
+      --muted:#a9bed0;
+      --green:#45d483;
+      --red:#ff6677;
+      --yellow:#ffd166;
+      --shadow:0 18px 45px rgba(0,0,0,.32);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:
+      radial-gradient(circle at 20% 0%,rgba(42,168,255,.16),transparent 34%),
+      radial-gradient(circle at 90% 15%,rgba(103,216,255,.08),transparent 26%),
+      linear-gradient(180deg,#07111f 0%,var(--bg) 100%);color:var(--white)}
+    body{display:flex;justify-content:center;align-items:center;padding:18px}
+    button,input{font:inherit}
+    .app{width:min(980px,100%);position:relative}
+    .topbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:46px;height:46px;border:1px solid var(--blue);border-radius:12px;display:grid;place-items:center;
+      background:linear-gradient(145deg,rgba(42,168,255,.2),rgba(42,168,255,.03));font-weight:900;color:var(--cyan);
+      box-shadow:0 0 30px rgba(42,168,255,.16)}
+    .brand h1{font-size:1rem;margin:0;letter-spacing:.14em;text-transform:uppercase}
+    .brand small{display:block;color:var(--muted);margin-top:3px}
+    .top-actions{display:flex;gap:8px}
+    .icon-btn{border:1px solid #23425d;background:rgba(8,20,34,.8);color:var(--white);border-radius:10px;padding:10px 12px;cursor:pointer}
+    .icon-btn:hover{border-color:var(--blue)}
+    .screen{display:none}
+    .screen.active{display:block}
+    .hero,.game-shell,.end-card{background:linear-gradient(180deg,rgba(15,32,53,.96),rgba(7,18,31,.96));
+      border:1px solid #1d4261;border-radius:24px;box-shadow:var(--shadow);overflow:hidden;position:relative}
+    .hero:before,.game-shell:before,.end-card:before{content:"";position:absolute;inset:0;pointer-events:none;
+      background:linear-gradient(90deg,transparent 0 48%,rgba(42,168,255,.06) 49%,transparent 50%),
+                 linear-gradient(0deg,transparent 0 48%,rgba(42,168,255,.04) 49%,transparent 50%);
+      background-size:50px 50px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.55),transparent 70%)}
+    .hero-inner{position:relative;padding:clamp(28px,6vw,68px);text-align:center}
+    .eyebrow{color:var(--cyan);letter-spacing:.2em;text-transform:uppercase;font-size:.8rem;font-weight:800}
+    .hero h2{font-size:clamp(3rem,10vw,7rem);line-height:.88;margin:18px 0 12px;letter-spacing:-.06em}
+    .hero h2 span{color:var(--blue)}
+    .hero p{color:var(--muted);font-size:clamp(1rem,2vw,1.25rem);max-width:680px;margin:0 auto 26px;line-height:1.6}
+    .mode-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:670px;margin:20px auto}
+    .mode{border:1px solid #24455f;border-radius:16px;padding:14px;background:#0a1726;color:var(--white);text-align:left;cursor:pointer;transition:.2s;position:relative}
+    .mode.selected{border-color:#e6f4ff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+    .mode.selected:after{content:"✓";position:absolute;right:12px;top:10px;color:var(--white);font-weight:900}
+    .mode:hover{border-color:var(--blue);background:#0d2740;transform:translateY(-2px);box-shadow:0 8px 24px rgba(42,168,255,.18)}
+    .mode b{display:block;margin-bottom:4px;color:var(--white)}
+    .mode span{color:#d6e4ef;font-size:.87rem}
+    .name-row{display:flex;gap:10px;max-width:520px;margin:18px auto 0}
+    .name-row input{flex:1;background:#06101c;color:var(--white);border:1px solid #26465f;border-radius:12px;padding:14px 16px;outline:none}
+    .name-row input:focus{border-color:var(--blue)}
+    .primary{border:0;border-radius:12px;padding:14px 22px;font-weight:900;cursor:pointer;color:#00101e;
+      background:linear-gradient(135deg,var(--cyan),var(--blue));box-shadow:0 10px 30px rgba(42,168,255,.25)}
+    .primary:hover{filter:brightness(1.08)}
+    .note{color:#7893a8;font-size:.78rem;margin-top:14px}
+    .game-shell{padding:18px}
+    .hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin-bottom:16px}
+    .hud-left,.hud-right{display:flex;gap:10px;align-items:center}
+    .hud-right{justify-content:flex-end}
+    .pill{background:#081522;border:1px solid #26445d;border-radius:999px;padding:8px 12px;color:var(--muted);font-size:.85rem}
+    .pill strong{color:var(--white)}
+    .timer-wrap{position:relative;width:76px;height:76px}
+    .timer-wrap svg{transform:rotate(-90deg)}
+    .timer-bg{stroke:#17334a}
+    .timer-ring{stroke:var(--blue);transition:stroke-dashoffset .2s linear,stroke .2s}
+    .timer-num{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:1.3rem}
+    .progress{height:6px;background:#102437;border-radius:999px;overflow:hidden;margin:0 3px 18px}
+    .progress > div{height:100%;background:linear-gradient(90deg,var(--cyan),var(--blue));width:0;transition:width .25s}
+    .question-card{background:linear-gradient(180deg,#0d1d2e,#091523);border:1px solid #28506e;border-radius:20px;padding:clamp(22px,4vw,40px);min-height:360px;
+      display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;position:relative}
+    .category{color:var(--cyan);font-weight:800;text-transform:uppercase;letter-spacing:.16em;font-size:.78rem;margin-bottom:18px}
+    .artifact{font-size:clamp(1.25rem,3.3vw,2.15rem);line-height:1.45;max-width:760px;font-family:Georgia,serif}
+    .artifact.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-align:left;white-space:pre-wrap;font-size:clamp(1rem,2.4vw,1.35rem);background:#050c14;border:1px solid #1f4059;border-radius:14px;padding:18px;width:min(720px,100%)}
+    .artifact.visual{width:min(700px,100%);font-family:inherit}
+    .artifact.visual svg{display:block;width:100%;max-height:260px;border-radius:16px;border:1px solid #28506e;background:#f6f1e7}
+    .image-card{width:min(680px,100%);margin:0 auto;border:1px solid #28506e;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#0b1826,#091320)}
+    .image-card img{display:block;width:100%;height:auto;max-height:340px;object-fit:cover;background:#0d1520}
+    .image-meta{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid #1f4059}
+    .image-meta strong{display:block;font-size:1.02rem}
+    .image-meta span{display:block;color:var(--muted);font-size:.88rem;margin-top:2px}
+    .image-badge{border:1px solid #27516e;background:#0c2439;color:#dff2ff;border-radius:999px;padding:7px 11px;font-size:.78rem;font-weight:800;white-space:nowrap}
+    .audio-card{width:min(620px,100%);padding:24px;border:1px solid #28506e;border-radius:18px;background:linear-gradient(145deg,#091725,#10243a);text-align:center}
+    .audio-icon{font-size:3rem;margin-bottom:8px}
+    .audio-card h3{margin:4px 0 8px;font-size:1.3rem}
+    .audio-card p{margin:0 0 16px;color:var(--muted);font:500 1rem/1.5 Inter,ui-sans-serif,system-ui}
+    .play-audio{border:1px solid var(--blue);background:#0b2740;color:var(--white);border-radius:999px;padding:12px 20px;font-weight:900;cursor:pointer}
+    .play-audio:hover{background:#103b60}
+    .prompt{color:var(--muted);margin-top:24px}
+    .choices{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+    .choice{border:1px solid #2b506b;background:#0a1725;color:var(--white);border-radius:16px;padding:18px;cursor:pointer;font-size:1.25rem;font-weight:900;transition:.18s}
+    .choice:hover{transform:translateY(-2px);border-color:var(--blue)}
+    .choice.human:hover{box-shadow:0 10px 30px rgba(69,212,131,.12)}
+    .choice.ai:hover{box-shadow:0 10px 30px rgba(42,168,255,.16)}
+    .choice:disabled{cursor:default;transform:none}
+    .feedback{display:none;margin-top:16px;border-radius:16px;padding:18px;border:1px solid #2a4c63;background:#081521}
+    .feedback.show{display:block;animation:pop .25s ease-out}
+    .feedback.correct{border-color:rgba(69,212,131,.55)}
+    .feedback.wrong{border-color:rgba(255,102,119,.55)}
+    .feedback-title{font-size:1.2rem;font-weight:900;margin-bottom:6px}
+    .feedback p{color:var(--muted);margin:0;line-height:1.55}
+    .feedback-actions{display:flex;justify-content:flex-end;margin-top:12px}
+    .end-card{padding:clamp(26px,5vw,52px);text-align:center}
+    .score-ring{width:150px;height:150px;border-radius:50%;margin:16px auto;display:grid;place-items:center;
+      background:radial-gradient(circle at center,#0b1b2c 58%,transparent 60%),conic-gradient(var(--blue) 0deg,#17324a 0deg)}
+    .score-ring strong{font-size:2.4rem}
+    .end-card h2{font-size:clamp(2rem,5vw,4rem);margin:10px 0}
+    .end-card p{color:var(--muted);max-width:650px;margin:0 auto 22px;line-height:1.6}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:620px;margin:24px auto}
+    .stat{background:#081521;border:1px solid #23445e;border-radius:14px;padding:16px}
+    .stat strong{display:block;font-size:1.6rem}
+    .stat span{color:var(--muted);font-size:.82rem}
+    .leaderboard{max-width:920px;margin:24px auto;text-align:left;background:#07131f;border:1px solid #24435d;border-radius:16px;padding:16px}
+    .leaderboard-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+    .leaderboard h3{margin:0;text-align:center;flex:1}
+    .leaderboard-reset{border:1px solid #2c5572;background:#0c1a28;color:var(--white);border-radius:10px;padding:8px 12px;font-weight:800;cursor:pointer;white-space:nowrap}
+    .leaderboard-reset:hover{border-color:var(--blue);background:#10304b}
+    .leaderboard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .leaderboard-column{background:#081521;border:1px solid #23445e;border-radius:14px;overflow:hidden}
+    .leaderboard-column h4{margin:0;padding:12px;text-align:center;color:var(--white);background:linear-gradient(180deg,rgba(42,168,255,.14),rgba(42,168,255,.04));border-bottom:1px solid #23445e}
+    .leaderboard-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #153149;font-size:.86rem}
+    .leaderboard-row:first-of-type{border-top:0}
+    .leaderboard-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .leaderboard-empty{color:var(--muted);padding:18px 10px;text-align:center;font-size:.86rem}
+
+    .visitor-count{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;color:#8ca8bc;font-size:.78rem}
+    .visitor-count img{height:22px;width:auto;border:0}
+    .footer{color:#6f8ba0;text-align:center;font-size:.78rem;margin-top:12px}
+    @keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+    .admin-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+    .admin-modal.show{display:flex}
+    .admin-dialog{width:min(420px,100%);background:#0b1928;border:1px solid #2a5878;border-radius:18px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+    .admin-dialog h3{margin:0 0 8px;font-size:1.3rem}
+    .admin-dialog p{margin:0 0 16px;color:var(--muted);line-height:1.5}
+    .admin-dialog input{width:100%;background:#06101c;color:var(--white);border:1px solid #315b78;border-radius:11px;padding:13px 14px;outline:none}
+    .admin-dialog input:focus{border-color:var(--blue)}
+    .admin-error{min-height:20px;margin-top:8px;color:var(--red);font-size:.87rem}
+    .admin-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+    .secondary{border:1px solid #31516a;background:#0a1725;color:var(--white);border-radius:11px;padding:11px 16px;font-weight:800;cursor:pointer}
+    .secondary:hover{border-color:var(--blue)}
+    @media(max-width:700px){
+      body{padding:10px}
+      .topbar{align-items:flex-start}
+      .brand small{display:none}
+      .mode-row{grid-template-columns:1fr}
+      .name-row{flex-direction:column}
+      .hud{grid-template-columns:1fr auto}
+      .hud-right{grid-column:1/-1;justify-content:space-between}
+      .choices{grid-template-columns:1fr}
+      .stats{grid-template-columns:1fr}
+      .leaderboard-grid{grid-template-columns:1fr}
+      .question-card{min-height:330px}
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div><h1>BHS AI Club</h1><small>Freshmen Booth Challenge</small></div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="soundBtn" aria-label="Toggle sound">🔊</button>
+        <button class="icon-btn" id="restartBtn" aria-label="Restart game">↻</button>
+      </div>
+    </div>
+
+    <section id="startScreen" class="screen active">
+      <div class="hero">
+        <div class="hero-inner">
+          <div class="eyebrow">Can you spot the difference?</div>
+          <h2>HUMAN <span>OR AI?</span></h2>
+          <p>Read each example and decide who made it. Fast answers earn more points—but be careful: detecting AI is harder than it looks.</p>
+
+          <div class="mode-row" role="group" aria-label="Select game mode">
+            <button class="mode selected" data-mode="quick"><b>Quick Play</b><span>6 rounds · about 1 minute</span></button>
+            <button class="mode" data-mode="standard"><b>Standard</b><span>10 rounds · about 2 minutes</span></button>
+            <button class="mode" data-mode="challenge"><b>Challenge</b><span>12 rounds · faster timer</span></button>
+          </div>
+
+          <div class="name-row">
+            <input id="playerName" maxlength="18" placeholder="Enter first name or nickname" />
+            <button id="startBtn" class="primary">Start Game</button>
+          </div>
+          <div class="note">Scores stay only on this device. Created by Srikar Karri — President of AI Club.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen">
+      <div class="game-shell">
+        <div class="hud">
+          <div class="hud-left">
+            <div class="pill">Round <strong id="roundNum">1</strong>/<span id="roundTotal">6</span></div>
+            <div class="pill">Score <strong id="score">0</strong></div>
+          </div>
+          <div class="timer-wrap">
+            <svg width="76" height="76" viewBox="0 0 76 76">
+              <circle class="timer-bg" cx="38" cy="38" r="31" fill="none" stroke-width="7"/>
+              <circle class="timer-ring" id="timerRing" cx="38" cy="38" r="31" fill="none" stroke-width="7" stroke-linecap="round"/>
+            </svg>
+            <div class="timer-num" id="timerNum">12</div>
+          </div>
+          <div class="hud-right">
+            <div class="pill">Streak <strong id="streak">0</strong> 🔥</div>
+            <div class="pill">Best <strong id="best">0</strong></div>
+          </div>
+        </div>
+
+        <div class="progress"><div id="progressBar"></div></div>
+
+        <div class="question-card">
+          <div class="category" id="category">Social Caption</div>
+          <div class="artifact" id="artifact"></div>
+          <div class="prompt">Was this made by a human or generated by AI?</div>
+        </div>
+
+        <div class="choices">
+          <button class="choice human" data-answer="human">🧑 HUMAN</button>
+          <button class="choice ai" data-answer="ai">✨ AI</button>
+        </div>
+
+        <div id="feedback" class="feedback">
+          <div id="feedbackTitle" class="feedback-title"></div>
+          <p id="feedbackText"></p>
+          <div class="feedback-actions">
+            <button id="nextBtn" class="primary">Next</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="endScreen" class="screen">
+      <div class="end-card">
+        <div class="eyebrow">Game complete</div>
+        <h2 id="endTitle">Nice work!</h2>
+        <div id="scoreRing" class="score-ring"><strong id="finalScore">0</strong></div>
+        <p id="endMessage"></p>
+
+        <div class="stats">
+          <div class="stat"><strong id="correctStat">0</strong><span>Correct</span></div>
+          <div class="stat"><strong id="accuracyStat">0%</strong><span>Accuracy</span></div>
+          <div class="stat"><strong id="streakStat">0</strong><span>Best streak</span></div>
+        </div>
+
+        <button id="playAgainBtn" class="primary">Play Again</button>
+
+        <div class="leaderboard">
+          <div class="leaderboard-head">
+            <h3>🏆 Booth Leaderboard</h3>
+            <button id="resetLeaderboardBtn" class="leaderboard-reset" type="button" title="Admin only">Reset Leaderboard</button>
+          </div>
+          <div id="leaderboardRows" class="leaderboard-grid"></div>
+        </div>
+        
+        <div class="visitor-count">
+          <span>Page visits:</span>
+          <img src="https://visitor-badge.laobi.icu/badge?page_id=bhsaiclub.human-or-ai-game&left_text=visits&left_color=%2310233a&right_color=%232aa8ff" alt="Page visit count">
+        </div>
+        <div class="footer">BHS AI Club · @BHSAICLUB · Send BHSAI2627 to 81010</div>
+      </div>
+    </section>
+
+    <div id="adminModal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <div class="admin-dialog">
+        <h3 id="adminModalTitle">Reset Leaderboard</h3>
+        <p>Enter the admin password. This will permanently clear all three leaderboard columns and the saved best score.</p>
+        <input id="adminPasswordInput" type="password" autocomplete="off" placeholder="Admin password" />
+        <div id="adminError" class="admin-error"></div>
+        <div class="admin-actions">
+          <button id="cancelResetBtn" class="secondary" type="button">Cancel</button>
+          <button id="confirmResetBtn" class="primary" type="button">Reset</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const BANK = [
+      {category:"Social Caption",type:"text",content:"First day back and I already forgot which staircase goes where 😭",answer:"human",
+       why:"The casual specificity, compressed phrasing, and slightly awkward personal detail feel like an off-the-cuff human post."},
+      {category:"Social Caption",type:"text",content:"Stepping into a new chapter with curiosity, courage, and endless possibilities. Here’s to making every moment count!",answer:"ai",
+       why:"The polished motivational tone, balanced list, and generic phrasing are common in AI-generated captions."},
+      {category:"Product Review",type:"text",content:"The bottle keeps water cold, but the lid squeaks every time I open it. Not a dealbreaker, just weird in a quiet classroom.",answer:"human",
+       why:"It includes a concrete, slightly unimportant observation that sounds like lived experience."},
+      {category:"Product Review",type:"text",content:"This innovative bottle combines sleek design, impressive insulation, and everyday convenience, making it an excellent choice for students on the go.",answer:"ai",
+       why:"The sentence is smooth but broad, with marketing-style adjectives and no personal detail."},
+      {category:"Mini Story",type:"text",content:"I found the missing charger exactly where Dad said it was, which was annoying because I had already checked there twice.",answer:"human",
+       why:"The contradiction and emotional aside create a believable, imperfect human moment."},
+      {category:"Mini Story",type:"text",content:"As the final bell echoed through the hallway, Maya realized that every ending was simply the beginning of a new adventure.",answer:"ai",
+       why:"The dramatic framing and tidy life lesson make it sound like a generated story ending."},
+      {category:"School Email",type:"text",content:"Hi everyone—meeting moved to Room 2010 because the library is booked. Same time. Please tell anyone who might not see this.",answer:"human",
+       why:"It is direct, practical, and shaped around a real coordination problem."},
+      {category:"School Email",type:"text",content:"Dear Students, We are excited to announce an engaging and informative meeting designed to inspire collaboration and foster innovation.",answer:"ai",
+       why:"The wording is formal, enthusiastic, and vague without concrete information."},
+      {category:"Poetry",type:"text",content:"My backpack eats pencils / but returns old permission slips / three months too late.",answer:"human",
+       why:"The image is oddly specific and playfully uneven—traits often found in human writing."},
+      {category:"Poetry",type:"text",content:"Circuits dream in silent light, / Algorithms bloom through night, / Futures form where minds unite.",answer:"ai",
+       why:"The rhyme is very regular and the imagery is polished but generic."},
+      {category:"Code Comment",type:"code",content:"// quick fix: skip empty rows because the spreadsheet has random blanks",answer:"human",
+       why:"The comment names a messy real-world issue and uses informal shorthand."},
+      {category:"Code Comment",type:"code",content:"// This function efficiently processes the input data and returns the optimized result.",answer:"ai",
+       why:"It sounds useful but says almost nothing specific about what the code actually does."},
+      {category:"Text Message",type:"text",content:"can u send the notes from 3rd period? mine look like they were written during an earthquake",answer:"human",
+       why:"The casual abbreviation and self-deprecating exaggeration feel spontaneous."},
+      {category:"Text Message",type:"text",content:"Absolutely! I’d be happy to share the notes with you. Let me know if you need help understanding any of the concepts.",answer:"ai",
+       why:"It is unusually complete and service-oriented for a quick student text."},
+      {category:"Club Idea",type:"text",content:"What if we make the robot lose on purpose sometimes so beginners don’t feel destroyed?",answer:"human",
+       why:"It considers a very specific social dynamic and phrases it informally."},
+      {category:"Club Idea",type:"text",content:"We could develop an interactive robotics experience that promotes engagement, accessibility, and collaborative learning.",answer:"ai",
+       why:"The proposal is polished and positive but abstract, with several broad benefit words."},
+
+      {category:"Image Challenge",type:"image",answer:"human",
+       imageSrc:"assets/human_landscape_1.jpg", title:"Artwork 1", subtitle:"Landscape challenge",
+       why:"This is a human-created landscape painting from the reference set you provided."},
+      {category:"Image Challenge",type:"image",answer:"human",
+       imageSrc:"assets/human_landscape_2.jpg", title:"Artwork 2", subtitle:"Landscape challenge",
+       why:"This is a human-created landscape painting from the reference set you provided."},
+      {category:"Image Challenge",type:"image",answer:"human",
+       imageSrc:"assets/human_landscape_3.jpg", title:"Artwork 3", subtitle:"Landscape challenge",
+       why:"This is a human-created landscape painting from the reference set you provided."},
+      {category:"Image Challenge",type:"image",answer:"human",
+       imageSrc:"assets/human_landscape_4.jpg", title:"Artwork 4", subtitle:"Landscape challenge",
+       why:"This is a human-created landscape painting from the reference set you provided."},
+
+      {category:"Image Challenge",type:"image",answer:"ai",
+       imageSrc:"assets/ai_landscape_1.jpg", title:"Artwork 5", subtitle:"Landscape challenge",
+       why:"This is one of the AI-generated landscape paintings created for the booth game."},
+      {category:"Image Challenge",type:"image",answer:"ai",
+       imageSrc:"assets/ai_landscape_2.jpg", title:"Artwork 6", subtitle:"Landscape challenge",
+       why:"This is one of the AI-generated landscape paintings created for the booth game."},
+      {category:"Image Challenge",type:"image",answer:"ai",
+       imageSrc:"assets/ai_landscape_3.jpg", title:"Artwork 7", subtitle:"Landscape challenge",
+       why:"This is one of the AI-generated landscape paintings created for the booth game."},
+      {category:"Image Challenge",type:"image",answer:"ai",
+       imageSrc:"assets/ai_landscape_4.jpg", title:"Artwork 8", subtitle:"Landscape challenge",
+       why:"This is one of the AI-generated landscape paintings created for the booth game."},
+
+      {category:"Music Challenge",type:"audio",answer:"human",title:"Listen to Melody A",subtitle:"A short, slightly irregular piano phrase",notes:[261.63,329.63,392.0,349.23,293.66,440.0,392.0],durations:[.34,.28,.48,.22,.38,.58,.72],
+       why:"The rhythm changes unexpectedly and the phrase does not resolve in a perfectly repeated pattern, suggesting an intentionally played musical idea."},
+      {category:"Music Challenge",type:"audio",answer:"ai",title:"Listen to Melody B",subtitle:"A short generated-style loop",notes:[261.63,329.63,392.0,523.25,392.0,329.63,261.63,329.63],durations:[.3,.3,.3,.3,.3,.3,.3,.3],
+       why:"The timing is mechanically even and the notes form a highly regular mirrored pattern, a deliberately simplified generated-style cue."}
+    ];
+
+    const modes = {
+      quick:{rounds:6,time:12},
+      standard:{rounds:10,time:12},
+      challenge:{rounds:12,time:8}
+    };
+
+    let selectedMode="quick", questions=[], index=0, score=0, streak=0, bestStreak=0, correct=0;
+    let timeLeft=12, timer=null, locked=false, soundOn=true, player="Guest", activeAudioCtx=null;
+    const ADMIN_RESET_PASSWORD = "BHSAdmin2026";
+    const circumference = 2*Math.PI*31;
+
+    const $ = id => document.getElementById(id);
+    const screens = ["startScreen","gameScreen","endScreen"];
+    const choiceBtns = [...document.querySelectorAll(".choice")];
+
+    $("timerRing").style.strokeDasharray = circumference;
+
+    document.querySelectorAll(".mode").forEach(btn=>{
+      btn.addEventListener("click",()=>{
+        document.querySelectorAll(".mode").forEach(x=>x.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedMode=btn.dataset.mode;
+      });
+    });
+
+    function showScreen(id){
+      screens.forEach(s=>$(s).classList.toggle("active",s===id));
+    }
+    function shuffle(arr){return [...arr].sort(()=>Math.random()-.5)}
+    function beep(freq=520,duration=.08){
+      if(!soundOn) return;
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.frequency.value=freq; gain.gain.value=.045;
+      osc.connect(gain); gain.connect(ctx.destination); osc.start();
+      gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);
+      osc.stop(ctx.currentTime+duration);
+    }
+    function stopMusic(){
+      if(activeAudioCtx){try{activeAudioCtx.close()}catch(e){} activeAudioCtx=null;}
+    }
+    function playMelody(q){
+      stopMusic();
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      activeAudioCtx=new Ctx();
+      let t=activeAudioCtx.currentTime+.06;
+      q.notes.forEach((freq,i)=>{
+        const osc=activeAudioCtx.createOscillator(), gain=activeAudioCtx.createGain();
+        osc.type="triangle"; osc.frequency.value=freq;
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(.14,t+.025);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+q.durations[i]);
+        osc.connect(gain);gain.connect(activeAudioCtx.destination);
+        osc.start(t);osc.stop(t+q.durations[i]+.03);
+        t+=q.durations[i];
+      });
+    }
+    function startGame(){
+      player=$("playerName").value.trim()||"Guest";
+      const cfg=modes[selectedMode];
+      questions=shuffle(BANK).slice(0,cfg.rounds);
+      index=score=streak=bestStreak=correct=0;
+      $("roundTotal").textContent=questions.length;
+      $("best").textContent=localStorage.getItem("humanAiBest")||0;
+      showScreen("gameScreen");
+      loadQuestion();
+    }
+    function loadQuestion(){
+      locked=false;
+      clearInterval(timer);
+      const q=questions[index];
+      $("roundNum").textContent=index+1;
+      $("score").textContent=score;
+      $("streak").textContent=streak;
+      $("category").textContent=q.category;
+      stopMusic();
+      const artifact=$("artifact");
+      artifact.className="artifact";
+      if(q.type==="image"){
+        artifact.className="artifact visual";
+        artifact.innerHTML=`<figure class="image-card">
+            <img src="${q.imageSrc}" alt="${q.title}">
+            <figcaption class="image-meta">
+              <div><strong>${q.title}</strong><span>${q.subtitle}</span></div>
+              <div class="image-badge">IMAGE ROUND</div>
+            </figcaption>
+          </figure>`;
+      }else if(q.type==="audio"){
+        artifact.className="artifact visual";
+        artifact.innerHTML=`<div class="audio-card"><div class="audio-icon">🎵</div><h3>${q.title}</h3><p>${q.subtitle}</p><button class="play-audio" type="button">▶ Play Music Clip</button></div>`;
+        artifact.querySelector(".play-audio").addEventListener("click",()=>playMelody(q));
+      }else{
+        artifact.textContent=q.content;
+        artifact.className="artifact"+(q.type==="code"?" code":"");
+      }
+      $("progressBar").style.width=`${(index/questions.length)*100}%`;
+      $("feedback").className="feedback";
+      choiceBtns.forEach(b=>{b.disabled=false;b.style.borderColor="";b.style.background=""});
+      timeLeft=modes[selectedMode].time;
+      updateTimer();
+      timer=setInterval(()=>{
+        timeLeft--;
+        updateTimer();
+        if(timeLeft<=0){clearInterval(timer);handleAnswer(null);}
+      },1000);
+    }
+    function updateTimer(){
+      $("timerNum").textContent=timeLeft;
+      const max=modes[selectedMode].time;
+      $("timerRing").style.strokeDashoffset=circumference*(1-timeLeft/max);
+      $("timerRing").style.stroke=timeLeft<=3?"var(--red)":timeLeft<=6?"var(--yellow)":"var(--blue)";
+    }
+    function handleAnswer(answer){
+      if(locked)return;
+      locked=true;clearInterval(timer);stopMusic();
+      const q=questions[index], isCorrect=answer===q.answer;
+      choiceBtns.forEach(b=>{
+        b.disabled=true;
+        if(b.dataset.answer===q.answer){b.style.borderColor="var(--green)";b.style.background="rgba(69,212,131,.08)"}
+        else if(answer===b.dataset.answer){b.style.borderColor="var(--red)";b.style.background="rgba(255,102,119,.08)"}
+      });
+      if(isCorrect){
+        correct++;streak++;bestStreak=Math.max(bestStreak,streak);
+        const earned=100+(timeLeft*10)+(Math.min(streak,5)*20);
+        score+=earned;beep(720,.12);
+        $("feedbackTitle").textContent=`Correct! +${earned} points`;
+        $("feedback").className="feedback show correct";
+      }else{
+        streak=0;beep(190,.16);
+        $("feedbackTitle").textContent=answer===null?`Time’s up — it was ${q.answer.toUpperCase()}.`:`Not this time — it was ${q.answer.toUpperCase()}.`;
+        $("feedback").className="feedback show wrong";
+      }
+      $("score").textContent=score;$("streak").textContent=streak;
+      $("feedbackText").textContent=q.why+" Remember: these clues are not proof. AI detection from style alone is unreliable.";
+      $("nextBtn").textContent=index===questions.length-1?"See Results":"Next";
+    }
+    function next(){
+      index++;
+      if(index>=questions.length)finishGame(); else loadQuestion();
+    }
+    function finishGame(){
+      $("progressBar").style.width="100%";
+      const accuracy=Math.round(correct/questions.length*100);
+      const best=Math.max(Number(localStorage.getItem("humanAiBest")||0),score);
+      localStorage.setItem("humanAiBest",best);
+      saveLeaderboard({name:player,score,accuracy,mode:selectedMode});
+      $("finalScore").textContent=score;
+      $("correctStat").textContent=`${correct}/${questions.length}`;
+      $("accuracyStat").textContent=accuracy+"%";
+      $("streakStat").textContent=bestStreak;
+      $("scoreRing").style.background=`radial-gradient(circle at center,#0b1b2c 58%,transparent 60%),conic-gradient(var(--blue) ${accuracy*3.6}deg,#17324a 0deg)`;
+      $("endTitle").textContent=accuracy>=85?"AI Spotter!":accuracy>=65?"Sharp Eye!":"Trickier Than It Looks";
+      $("endMessage").textContent=accuracy>=85
+        ?"Excellent instincts. Even so, style alone cannot prove whether something was made by AI."
+        :accuracy>=65
+        ?"You caught several clues, but the close calls show why human judgment and context matter."
+        :"That was tough—and that is the lesson. Human and AI content can look very similar.";
+      renderLeaderboard();
+      showScreen("endScreen");
+    }
+    function saveLeaderboard(entry){
+      const rows=JSON.parse(localStorage.getItem("humanAiLeaders")||"[]");
+      rows.push(entry);
+      const trimmed=["quick","standard","challenge"].flatMap(mode =>
+        rows.filter(r=>r.mode===mode).sort((a,b)=>b.score-a.score).slice(0,8)
+      );
+      localStorage.setItem("humanAiLeaders",JSON.stringify(trimmed));
+    }
+    function renderLeaderboard(){
+      const rows=JSON.parse(localStorage.getItem("humanAiLeaders")||"[]");
+      const labels={quick:"Quick Play",standard:"Standard",challenge:"Challenge"};
+      $("leaderboardRows").innerHTML=["quick","standard","challenge"].map(mode=>{
+        const modeRows=rows.filter(r=>r.mode===mode).sort((a,b)=>b.score-a.score).slice(0,5);
+        const body=modeRows.length?modeRows.map((r,i)=>`
+          <div class="leaderboard-row">
+            <span>${i+1}</span><strong>${escapeHtml(r.name)}</strong><span>${r.score} · ${r.accuracy}%</span>
+          </div>`).join(""):`<div class="leaderboard-empty">No scores yet</div>`;
+        return `<section class="leaderboard-column"><h4>${labels[mode]}</h4>${body}</section>`;
+      }).join("");
+    }
+    function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+
+    function openResetDialog(){
+      $("adminError").textContent="";
+      $("adminPasswordInput").value="";
+      $("adminModal").classList.add("show");
+      setTimeout(()=>$("adminPasswordInput").focus(),50);
+    }
+    function closeResetDialog(){
+      $("adminModal").classList.remove("show");
+      $("adminPasswordInput").value="";
+      $("adminError").textContent="";
+    }
+    function confirmLeaderboardReset(){
+      const entered=$("adminPasswordInput").value.trim();
+      if(entered!==ADMIN_RESET_PASSWORD){
+        $("adminError").textContent="Incorrect password. Leaderboard was not reset.";
+        $("adminPasswordInput").focus();
+        $("adminPasswordInput").select();
+        return;
+      }
+
+      localStorage.setItem("humanAiLeaders","[]");
+      localStorage.removeItem("humanAiBest");
+
+      $("leaderboardRows").innerHTML=["quick","standard","challenge"].map(mode=>{
+        const labels={quick:"Quick Play",standard:"Standard",challenge:"Challenge"};
+        return `<section class="leaderboard-column">
+          <h4>${labels[mode]}</h4>
+          <div class="leaderboard-empty">No scores yet</div>
+        </section>`;
+      }).join("");
+
+      $("best").textContent="0";
+      closeResetDialog();
+    }
+    function restart(){clearInterval(timer);stopMusic();showScreen("startScreen")}
+
+    $("startBtn").addEventListener("click",startGame);
+    $("playerName").addEventListener("keydown",e=>{if(e.key==="Enter")startGame()});
+    choiceBtns.forEach(b=>b.addEventListener("click",()=>handleAnswer(b.dataset.answer)));
+    $("nextBtn").addEventListener("click",next);
+    $("playAgainBtn").addEventListener("click",restart);
+    $("restartBtn").addEventListener("click",restart);
+    $("resetLeaderboardBtn").addEventListener("click",openResetDialog);
+    $("cancelResetBtn").addEventListener("click",closeResetDialog);
+    $("confirmResetBtn").addEventListener("click",confirmLeaderboardReset);
+    $("adminPasswordInput").addEventListener("keydown",e=>{if(e.key==="Enter")confirmLeaderboardReset();if(e.key==="Escape")closeResetDialog()});
+    $("adminModal").addEventListener("click",e=>{if(e.target===$("adminModal"))closeResetDialog()});
+    $("soundBtn").addEventListener("click",()=>{
+      soundOn=!soundOn;$("soundBtn").textContent=soundOn?"🔊":"🔇";
+    });
+  </script>
+</body>
+</html>
